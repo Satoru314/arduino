@@ -77,8 +77,8 @@ wait_release:               @ ボタンが離されるのを待つ
     bl   wait               @ 離した瞬間のガタガタが収まるのを待つ
     b    wait_press
 
-wait:                       @ 空ループで時間つぶし（だいたい 20ms）
-    ldr  r3, =300000
+wait:                       @ 空ループで時間つぶし（だいたい 0.4秒）
+    ldr  r3, =5000000
     @ [subs rX, #n] rX から n を引く（s = 結果が0かどうかをフラグに残す）
 1:  subs r3, #1
     bne  1b

@@ -57,7 +57,7 @@ wait_release:
     b    wait_press
 
 wait:
-    ldr  r3, =300000
+    ldr  r3, =5000000
 1:  subs r3, #1
     bne  1b
     bx   lr
