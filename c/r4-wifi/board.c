@@ -7,11 +7,21 @@
 #define P102PFS      (*(volatile uint32_t *)0x40040848)   // P102（D13）のピン設定
 #define PORT1_PCNTR3 (*(volatile uint32_t *)0x40040028)   // PORT1 の出力の窓口
 
+#define SYST_CSR     (*(volatile uint32_t *)0xE000E010)   // SysTick（CPU 内蔵のタイマー）の操作
+#define SYST_RVR     (*(volatile uint32_t *)0xE000E014)   // 何クロックで1周するか
+#define SYST_CVR     (*(volatile uint32_t *)0xE000E018)   // 今の値
+
 #define LED_BIT (1u << 2)   // D13 = P102 は bit2
+#define CPU_HZ  48000000    // ブートローダーが 48MHz にしてある前提（自分では設定してない）
 
 // ---- main から呼ぶ関数 ----
 void board_init(void)
 {
+    // SysTick を 1ms で1周するようにして動かす
+    SYST_RVR = CPU_HZ / 1000 - 1;
+    SYST_CVR = 0;
+    SYST_CSR = 5;   // ENABLE = 1、CLKSOURCE = 1（CPU のクロックで数える）
+
     // 鍵を開ける
     PWPR = 0x00;   // B0WI = 0（外側）
     PWPR = 0x40;   // PFSWE = 1（内側）
@@ -27,6 +37,13 @@ void board_init(void)
 
 void led_on(void)  { PORT1_PCNTR3 = LED_BIT; }         // 下16bit（POSR）
 void led_off(void) { PORT1_PCNTR3 = LED_BIT << 16; }   // 上16bit（PORR）
+
+void wait_ms(uint32_t ms)
+{
+    while (ms--) {
+        while (!(SYST_CSR & (1u << 16))) {}   // 1周すると COUNTFLAG が1になる（読むと0に戻る）
+    }
+}
 
 // ---- 起動（main の前に動く） ----
 // リンカスクリプトで付けた名前（番地はリンカが埋める）
